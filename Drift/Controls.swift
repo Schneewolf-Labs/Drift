@@ -76,7 +76,27 @@ struct Controls: View {
             Text("The timer counts down while audio plays and fades out over the last 30 seconds.")
           }
           .onAppear { if audio.duration > 0 { minutes = audio.duration } }
-        case .about:
+        case .settings:
+          Section {
+            Toggle(
+              "Mix with other audio",
+              isOn: Binding(
+                get: { audio.mixesWithOthers },
+                set: {
+                  audio.error = nil
+                  audio.setMixing($0)
+                }
+              )
+            )
+            .accessibilityIdentifier("mixWithOthers")
+            if let error = audio.error {
+              Text(error).foregroundStyle(.red)
+            }
+          } footer: {
+            Text(
+              "Keep music or podcasts playing alongside Drift. Use Drift’s volume slider to balance the two. Lock Screen controls stay with the other app."
+            )
+          }
           Section {
             Label("Drift · White Noise", systemImage: "waveform")
             Text("Made by Schneewolf Labs").foregroundStyle(.secondary)

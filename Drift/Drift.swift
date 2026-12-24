@@ -16,14 +16,14 @@ enum Panel: String, Identifiable, CaseIterable {
   case mixer = "Mixer"
   case timer = "Sleep timer"
   case saved = "Saved"
-  case about = "About Drift"
+  case settings = "Settings"
   var id: String { rawValue }
   var icon: String {
     switch self {
     case .mixer: "slider.horizontal.3"
     case .timer: "moon.zzz"
     case .saved: "heart"
-    case .about: "info.circle"
+    case .settings: "gearshape"
     }
   }
 }
@@ -42,10 +42,10 @@ struct Home: View {
           Text("Drift").font(.system(size: 25, weight: .semibold, design: .rounded))
           Spacer()
           Button {
-            panel = .about
+            panel = .settings
           } label: {
-            Image(systemName: "info.circle").frame(width: 44, height: 44)
-          }.accessibilityLabel("About Drift")
+            Image(systemName: "gearshape").frame(width: 44, height: 44)
+          }.accessibilityLabel("Settings")
         }
         .font(.title2).padding(.leading, 25).padding(.trailing, 14).padding(.top, 6)
         Spacer()

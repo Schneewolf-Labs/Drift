@@ -32,6 +32,7 @@ struct Mix: Codable, Identifiable, Equatable {
       applyLevels()
     }
   }
+  @Published private(set) var mixesWithOthers = false
   @Published var error: String?
   @Published private(set) var remaining: Int?
   @Published private(set) var duration = 0
@@ -58,6 +59,7 @@ struct Mix: Codable, Identifiable, Equatable {
     {
       mix = value
     }
+    mixesWithOthers = defaults.bool(forKey: "mixesWithOthers")
     volume = defaults.object(forKey: "gain") as? Double ?? 0.5
     let nc = NotificationCenter.default
     nc.addObserver(
@@ -130,12 +132,32 @@ struct Mix: Codable, Identifiable, Equatable {
     mix = copy
   }
 
+  private func configureSession(mixing: Bool) throws {
+    try session.setCategory(.playback, mode: .default, options: mixing ? [.mixWithOthers] : [])
+  }
+
+  func setMixing(_ enabled: Bool) {
+    guard enabled != mixesWithOthers else { return }
+    do {
+      if playing { try configureSession(mixing: enabled) }
+      mixesWithOthers = enabled
+      UserDefaults.standard.set(enabled, forKey: "mixesWithOthers")
+      if enabled {
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+      } else if playing {
+        nowPlaying()
+      }
+    } catch {
+      self.error = "Couldn’t change audio mixing. Pause Drift and try again."
+    }
+  }
+
   func toggle() { playing ? pause() : start() }
   private func start() {
     guard !playing else { return }
     stopWork?.cancel()
     do {
-      try session.setCategory(.playback)
+      try configureSession(mixing: mixesWithOthers)
       try session.setActive(true)
       if players.isEmpty {
         players = try Self.tracks.enumerated().map { i, track in
@@ -194,6 +216,7 @@ struct Mix: Codable, Identifiable, Equatable {
     }
   }
   private func nowPlaying() {
+    guard !mixesWithOthers else { return }
     MPNowPlayingInfoCenter.default().nowPlayingInfo = [
       MPMediaItemPropertyTitle: mix.name, MPMediaItemPropertyArtist: "Drift · Schneewolf Labs",
       MPNowPlayingInfoPropertyIsLiveStream: true,
