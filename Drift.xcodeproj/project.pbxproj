@@ -1,0 +1,34 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ objectVersion = 77;
+ objects = {
+ 00000000000000000000BB01 = {isa = PBXNativeTarget; buildConfigurationList = 00000000000000000000BB04; buildPhases = (00000000000000000000BB05); buildRules = (); dependencies = (00000000000000000000BB06); fileSystemSynchronizedGroups = (00000000000000000000BB02); name = DriftUITests; productName = DriftUITests; productReference = 00000000000000000000BB03; productType = "com.apple.product-type.bundle.ui-testing"; };
+ 00000000000000000000BB02 = {isa = PBXFileSystemSynchronizedRootGroup; path = DriftUITests; sourceTree = "<group>"; };
+ 00000000000000000000BB03 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = DriftUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+ 00000000000000000000BB04 = {isa = XCConfigurationList; buildConfigurations = (00000000000000000000BB07,00000000000000000000BB08); defaultConfigurationName = Release; };
+ 00000000000000000000BB05 = {isa = PBXSourcesBuildPhase; files = (); };
+ 00000000000000000000BB06 = {isa = PBXTargetDependency; target = 00000000000000000000AA05; targetProxy = 00000000000000000000BB09; };
+ 00000000000000000000BB09 = {isa = PBXContainerItemProxy; containerPortal = 00000000000000000000AA01; proxyType = 1; remoteGlobalIDString = 00000000000000000000AA05; remoteInfo = Drift; };
+ 00000000000000000000BB07 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = DriftUITests; TARGETED_DEVICE_FAMILY = 1; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.schneewolflabs.drift.uitests; TEST_TARGET_NAME = Drift; SWIFT_VERSION = 5.0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; ALWAYS_SEARCH_USER_PATHS = NO; }; name = Debug; };
+ 00000000000000000000BB08 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = DriftUITests; TARGETED_DEVICE_FAMILY = 1; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.schneewolflabs.drift.uitests; TEST_TARGET_NAME = Drift; SWIFT_VERSION = 5.0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; ALWAYS_SEARCH_USER_PATHS = NO; }; name = Release; };
+
+ 00000000000000000000AA01 = {isa = PBXProject; attributes = {ORGANIZATIONNAME = "Schneewolf Labs";}; buildConfigurationList = 00000000000000000000AA02; compatibilityVersion = "Xcode 16.0"; developmentRegion = en; knownRegions = (en, Base); mainGroup = 00000000000000000000AA03; productRefGroup = 00000000000000000000AA04; projectDirPath = ""; targets = (00000000000000000000AA05,00000000000000000000BB01); };
+ 00000000000000000000AA02 = {isa = XCConfigurationList; buildConfigurations = (00000000000000000000AA10,00000000000000000000AA11); defaultConfigurationName = Release; };
+ 00000000000000000000AA03 = {isa = PBXGroup; children = (00000000000000000000AA06,00000000000000000000BB02,00000000000000000000AA09,00000000000000000000AA04); sourceTree = "<group>"; };
+ 00000000000000000000AA04 = {isa = PBXGroup; children = (00000000000000000000AA07,00000000000000000000BB03); name = Products; sourceTree = "<group>"; };
+ 00000000000000000000AA05 = {isa = PBXNativeTarget; buildConfigurationList = 00000000000000000000AA08; buildPhases = (00000000000000000000AA20,00000000000000000000AA21,00000000000000000000AA22); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (00000000000000000000AA06); name = Drift; productName = Drift; productReference = 00000000000000000000AA07; productType = "com.apple.product-type.application"; };
+ 00000000000000000000AA06 = {isa = PBXFileSystemSynchronizedRootGroup; path = Drift; sourceTree = "<group>"; };
+ 00000000000000000000AA07 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Drift.app; sourceTree = BUILT_PRODUCTS_DIR; };
+ 00000000000000000000AA08 = {isa = XCConfigurationList; buildConfigurations = (00000000000000000000AA12,00000000000000000000AA13); defaultConfigurationName = Release; };
+ 00000000000000000000AA10 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; DEBUG_INFORMATION_FORMAT = dwarf;}; name = Debug; };
+ 00000000000000000000AA11 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; SWIFT_COMPILATION_MODE = wholemodule;}; name = Release; };
+ 00000000000000000000AA12 = {isa = XCBuildConfiguration; baseConfigurationReference = 00000000000000000000AA09; buildSettings = {}; name = Debug; };
+ 00000000000000000000AA13 = {isa = XCBuildConfiguration; baseConfigurationReference = 00000000000000000000AA09; buildSettings = {}; name = Release; };
+ 00000000000000000000AA09 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Drift.xcconfig; sourceTree = "<group>"; };
+ 00000000000000000000AA20 = {isa = PBXSourcesBuildPhase; files = (); };
+ 00000000000000000000AA21 = {isa = PBXFrameworksBuildPhase; files = (); };
+ 00000000000000000000AA22 = {isa = PBXResourcesBuildPhase; files = (); };
+ };
+ rootObject = 00000000000000000000AA01;
+}
