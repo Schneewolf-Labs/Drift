@@ -6,7 +6,9 @@
 
 ## Description
 
-Find your sound for bedtime, reading or a busy desk. Swipe between bright white noise, softer pink noise, deep brown noise and steady rain. Blend all four with individual sliders and tap the heart to save a favorite.
+Find your sound for bedtime, reading or a busy desk. Choose from eight sounds generated in real time, from bright violet noise to the low rumble of Deep Space. Add a layer of steady rain.
+
+In Noise Lab, blend colors and adjust warmth, movement, stereo width and intensity. Tap the heart to save a favorite. At bedtime, tap the moon for a black screen and tap anywhere to bring back the controls.
 
 Turn on Mix with other audio in Settings to hear Drift alongside music or podcasts. Drift keeps playing when you lock your phone. Set a sleep timer from one minute to twelve hours and the sound fades away over the final 30 seconds. Pause playback and the timer pauses too.
 

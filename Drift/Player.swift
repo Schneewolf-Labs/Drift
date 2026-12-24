@@ -2,17 +2,11 @@ import AVFoundation
 import MediaPlayer
 import SwiftUI
 
-struct Mix: Codable, Identifiable, Equatable {
-  var name: String
-  var levels: [Double]
-  var id: String { name }
-}
-
 @MainActor final class Player: NSObject, ObservableObject {
-  static let tracks = ["White", "Pink", "Brown", "Rain"]
+  static let tracks = Mix.tracks
   static let presets = tracks.indices.map { i in
     Mix(
-      name: tracks[i] + (i == 3 ? "" : " Noise"),
+      name: tracks[i] + (i == 3 || i == 8 ? "" : " Noise"),
       levels: tracks.indices.map { $0 == i ? 1 : 0 })
   }
   @Published private(set) var playing = false
@@ -41,9 +35,9 @@ struct Mix: Codable, Identifiable, Equatable {
   private var stopWork: Task<Void, Never>?
   private var resumeAfterCall = false
   private let session = AVAudioSession.sharedInstance()
-  private var players = [AVAudioPlayer]()
-  var selected: Int? { Self.presets.firstIndex { $0.levels == mix.levels } }
-  var favorite: Bool { saved.contains { $0.levels == mix.levels } }
+  private var engine: NoiseEngine?
+  var selected: Int? { Self.presets.firstIndex { $0.matches(mix) } }
+  var favorite: Bool { saved.contains { $0.matches(mix) } }
 
   override init() {
     super.init()
@@ -70,6 +64,9 @@ struct Mix: Codable, Identifiable, Equatable {
       object: session)
     nc.addObserver(
       self, selector: #selector(reset), name: AVAudioSession.mediaServicesWereResetNotification,
+      object: nil)
+    nc.addObserver(
+      self, selector: #selector(configurationChanged), name: .AVAudioEngineConfigurationChange,
       object: nil)
     let remote = MPRemoteCommandCenter.shared()
     remote.playCommand.addTarget { [weak self] _ in
@@ -107,16 +104,22 @@ struct Mix: Codable, Identifiable, Equatable {
     var levels = mix.levels
     levels[i] = amount
     guard levels.contains(where: { $0 > 0 }) else { return }
-    mix =
-      (Self.presets + saved).first { $0.levels == levels }
-      ?? Mix(name: "Custom Mix", levels: levels)
+    edit { $0.levels = levels }
   }
+
+  func edit(_ change: (inout Mix) -> Void) {
+    var next = mix
+    change(&next)
+    next.name = "Custom Mix"
+    mix = (Self.presets + saved).first { $0.matches(next) } ?? next
+  }
+
   func remove(_ value: Mix) {
     saved.removeAll { $0 == value }
     if mix == value, selected == nil { mix.name = "Custom Mix" }
   }
   func bookmark(_ name: String) {
-    if let existing = saved.first(where: { $0.levels == mix.levels }) {
+    if let existing = saved.first(where: { $0.matches(mix) }) {
       remove(existing)
       return
     }
@@ -159,21 +162,8 @@ struct Mix: Codable, Identifiable, Equatable {
     do {
       try configureSession(mixing: mixesWithOthers)
       try session.setActive(true)
-      if players.isEmpty {
-        players = try Self.tracks.enumerated().map { i, track in
-          guard let url = Bundle.main.url(forResource: track, withExtension: "wav") else {
-            throw CocoaError(.fileNoSuchFile)
-          }
-          let p = try AVAudioPlayer(contentsOf: url)
-          p.numberOfLoops = -1
-          p.volume = 0
-          p.currentTime = Double(i) * 4
-          return p
-        }
-      }
-      for p in players where !p.isPlaying {
-        guard p.play() else { throw CocoaError(.fileReadUnknown) }
-      }
+      if engine == nil { engine = try NoiseEngine() }
+      try engine?.start()
       playing = true
       armTimer()
       applyLevels(fade: 0.5)
@@ -194,25 +184,26 @@ struct Mix: Codable, Identifiable, Equatable {
       finish()
       return
     }
-    players.forEach { $0.setVolume(0, fadeDuration: 0.23) }
+    engine?.update(mix, gain: 0, fade: 0.23)
     stopWork = Task {
       try? await Task.sleep(for: .milliseconds(270))
       if !Task.isCancelled { finish() }
     }
   }
   private func finish() {
-    players.forEach {
-      $0.pause()
-      $0.volume = 0
-    }
+    engine?.stop()
+    engine = nil
     try? session.setActive(false, options: .notifyOthersOnDeactivation)
   }
   private func applyLevels(fade: Double = 0.12) {
     guard playing else { return }
-    let sum = max(1, mix.levels.reduce(0, +))
     let envelope = min(1, Double(remaining ?? 30) / 30)
-    for (p, level) in zip(players, mix.levels) {
-      p.setVolume(Float(volume * level * envelope / sum), fadeDuration: fade)
+    engine?.update(mix, gain: volume * envelope, fade: fade)
+  }
+  @objc nonisolated private func configurationChanged() {
+    Task { @MainActor in
+      guard playing else { return }
+      do { try engine?.start() } catch { pause(immediate: true) }
     }
   }
   private func nowPlaying() {
@@ -274,7 +265,7 @@ struct Mix: Codable, Identifiable, Equatable {
   @objc nonisolated private func reset() {
     Task { @MainActor in
       pause(immediate: true)
-      players.removeAll()
+      engine = nil
     }
   }
 }

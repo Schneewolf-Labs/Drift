@@ -11,8 +11,12 @@ import SwiftUI
 
 let peach = Color(red: 1, green: 0.83, blue: 0.68)
 let night = Color(red: 0.038, green: 0.053, blue: 0.119)
-let symbols = ["waveform", "cloud.fill", "mountain.2.fill", "cloud.rain.fill"]
+let symbols = [
+  "waveform", "cloud.fill", "mountain.2.fill", "cloud.rain.fill", "leaf.fill", "water.waves",
+  "sparkles", "cloud.fog.fill", "moon.stars.fill",
+]
 enum Panel: String, Identifiable, CaseIterable {
+  case lab = "Noise Lab"
   case mixer = "Mixer"
   case timer = "Sleep timer"
   case saved = "Saved"
@@ -20,6 +24,7 @@ enum Panel: String, Identifiable, CaseIterable {
   var id: String { rawValue }
   var icon: String {
     switch self {
+    case .lab: "waveform.path"
     case .mixer: "slider.horizontal.3"
     case .timer: "moon.zzz"
     case .saved: "heart"
@@ -31,8 +36,8 @@ enum Panel: String, Identifiable, CaseIterable {
 struct Home: View {
   @EnvironmentObject var audio: Player
   @State private var panel: Panel?
+  @State private var sleeping = false
   @State private var naming = false
-  @State private var name = ""
   var body: some View {
     GeometryReader { g in
       let compact = g.size.height < 680
@@ -41,6 +46,11 @@ struct Home: View {
           Image(systemName: "waveform").foregroundStyle(peach)
           Text("Drift").font(.system(size: 25, weight: .semibold, design: .rounded))
           Spacer()
+          Button {
+            sleeping = true
+          } label: {
+            Image(systemName: "moon").frame(width: 44, height: 44)
+          }.accessibilityLabel("OLED sleep mode")
           Button {
             panel = .settings
           } label: {
@@ -58,7 +68,6 @@ struct Home: View {
               if audio.favorite || audio.selected != nil {
                 audio.bookmark("")
               } else {
-                name = ""
                 naming = true
               }
             } label: {
@@ -68,8 +77,8 @@ struct Home: View {
             }.accessibilityLabel(audio.favorite ? "Remove from saved" : "Save sound")
           }
           HStack(spacing: 7) {
-            ForEach(0..<(audio.selected == nil ? 5 : 4), id: \.self) { i in
-              let active = (audio.selected ?? 4) == i
+            ForEach(0..<(Player.tracks.count + (audio.selected == nil ? 1 : 0)), id: \.self) { i in
+              let active = (audio.selected ?? Player.tracks.count) == i
               Capsule().fill(active ? peach : .white.opacity(0.35))
                 .frame(width: active ? 19 : 6, height: 6)
             }
@@ -95,13 +104,14 @@ struct Home: View {
             Image(systemName: "speaker.wave.3.fill")
           }.foregroundStyle(.white.opacity(0.8)).padding(.horizontal, 18)
           HStack(spacing: 0) {
-            ForEach([Panel.mixer, .timer, .saved]) { item in
+            ForEach([Panel.mixer, .lab, .timer, .saved]) { item in
               Button {
                 panel = item
               } label: {
                 VStack(spacing: 7) {
                   Image(systemName: item.icon).font(.system(size: 21)).frame(height: 24)
-                  Text(label(item)).font(.subheadline.weight(.medium)).monospacedDigit()
+                  Text(label(item)).font(.subheadline.weight(.medium)).lineLimit(1)
+                    .minimumScaleFactor(0.7).monospacedDigit()
                 }.frame(maxWidth: .infinity).contentShape(Rectangle())
               }.foregroundStyle(item == .timer && audio.remaining != nil ? peach : .white)
             }
@@ -126,7 +136,11 @@ struct Home: View {
         .background {
           GeometryReader { bg in
             Image("Lake").resizable().frame(width: bg.size.width, height: bg.size.height)
-              .hueRotation(.degrees([0, -22, 24, 192, 335][audio.selected ?? 4]))
+              .hueRotation(
+                .degrees(
+                  [0, -22, 24, 192, 97, 210, 270, 152, 245, 335][
+                    audio.selected ?? Player.tracks.count])
+              )
               .animation(.easeInOut(duration: 0.6), value: audio.selected)
             LinearGradient(
               stops: [
@@ -138,15 +152,26 @@ struct Home: View {
         }
     }
     .foregroundStyle(.white).buttonStyle(.plain)
+    .accessibilityHidden(sleeping)
+    .overlay {
+      if sleeping {
+        Button {
+          sleeping = false
+        } label: {
+          Color.black.ignoresSafeArea().contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel("Wake screen")
+      }
+    }
+    .statusBarHidden(sleeping)
+    .persistentSystemOverlays(sleeping ? .hidden : .automatic)
     .sheet(item: $panel) { item in
-      Controls(panel: item).presentationDetents([.medium, .large]).presentationDragIndicator(
+      Controls(panel: item).presentationDetents(
+        item == .mixer || item == .lab ? [.large] : [.medium, .large]
+      ).presentationDragIndicator(
         .visible)
     }
-    .alert("Save mix", isPresented: $naming) {
-      TextField("Mix name", text: $name)
-      Button("Save") { audio.bookmark(String(name.prefix(30))) }.disabled(
-        name.trimmingCharacters(in: .whitespaces).isEmpty)
-      Button("Cancel", role: .cancel) {}
+    .sheet(isPresented: $naming) {
+      SaveMix().presentationDetents([.height(230)]).presentationDragIndicator(.visible)
     }
     .alert(
       "Drift",
@@ -168,5 +193,46 @@ struct Home: View {
       Image(systemName: delta == 1 ? "forward.end.fill" : "backward.end.fill")
         .font(.system(size: 23)).frame(width: 48, height: 48)
     }.accessibilityLabel(delta == 1 ? "Next sound" : "Previous sound")
+  }
+}
+
+private struct SaveMix: View {
+  @EnvironmentObject private var audio: Player
+  @Environment(\.dismiss) private var dismiss
+  @State private var name = ""
+  @FocusState private var focused: Bool
+  private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+  private var taken: Bool {
+    (audio.saved + Player.presets).contains {
+      $0.name.localizedCaseInsensitiveCompare(trimmed) == .orderedSame
+    }
+  }
+  private var valid: Bool { !trimmed.isEmpty && trimmed.count <= 30 && !taken }
+  private func save() {
+    guard valid else { return }
+    audio.bookmark(trimmed)
+    dismiss()
+  }
+  var body: some View {
+    NavigationStack {
+      VStack(alignment: .leading, spacing: 12) {
+        TextField("Mix name", text: $name)
+          .focused($focused).autocorrectionDisabled()
+          .submitLabel(.done).onSubmit(save)
+          .padding().background(.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 14))
+        Text(taken ? "That name is already in use." : "Choose a name up to 30 characters.")
+          .font(.footnote).foregroundStyle(taken || trimmed.count > 30 ? peach : Color.secondary)
+        Spacer()
+      }
+      .padding()
+      .navigationTitle("Save mix").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Save", action: save).disabled(!valid)
+        }
+      }
+      .onAppear { focused = true }
+    }.tint(peach)
   }
 }
